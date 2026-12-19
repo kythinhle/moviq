@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Events</h1>
+    <p class="muted">Find something to attend, or create your own event.</p>
+  </div>
+  <a class="btn btn-primary" href="/events/new">Create event</a>
+</div>
+
+{{if .Events}}
+<div class="card-grid">
+  {{range .Events}}
+  <article class="card event-card">
+    <div class="event-card-top">
+      {{if .HasStarted $.Now}}
+        <span class="pill pill-muted">Past event</span>
+      {{else if .IsFull}}
+        <span class="pill pill-warn">Full — waitlist open</span>
+      {{else}}
+        <span class="pill pill-ok">Open</span>
+      {{end}}
+    </div>
+    <h2 class="event-card-title"><a href="/events/{{.ID}}">{{.Title}}</a></h2>
+    <p class="event-card-meta">{{formatDateTime .StartsAt}}</p>
+    <p class="event-card-seats">
+      <strong>{{.ConfirmedCount}}</strong> of {{.Capacity}} seats filled
+      {{if and (not (.HasStarted $.Now)) (not .IsFull)}}· {{.SeatsLeft}} left{{end}}
+    </p>
+    <div class="event-card-actions">
+      <a class="btn btn-secondary btn-sm" href="/events/{{.ID}}">View event</a>
+    </div>
+  </article>
+  {{end}}
+</div>
+{{else}}
+<div class="card empty-state">
+  <h2>No events yet</h2>
+  <p class="muted">Create the first event and start collecting sign-ups.</p>
+  <a class="btn btn-primary" href="/events/new">Create an event</a>
+</div>
+{{end}}
+{{end}}

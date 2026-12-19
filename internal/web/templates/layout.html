@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · MOVIQ Events</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span class="brand-text">MOVIQ <span class="brand-sub">Events &amp; Waitlist</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a class="btn btn-primary btn-sm" href="/events/new">Create event</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main">
+    {{if .Flash}}
+    <div class="flash flash-{{.Flash.Kind}}" role="status">
+      <div>
+        <p class="flash-text">{{.Flash.Text}}</p>
+        {{if .Flash.Detail}}<p class="flash-detail">{{.Flash.Detail}}</p>{{end}}
+      </div>
+    </div>
+    {{end}}
+
+    {{template "content" .}}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">MOVIQ Events — capacity-limited events with an automatic waitlist.</div>
+  </footer>
+</body>
+</html>

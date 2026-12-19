@@ -6,6 +6,9 @@
 *.out
 coverage.*
 
+# --- Runtime logs ---
+*.log
+
 # --- Local tooling ---
 .idea/
 .vscode/

@@ -1,0 +1,39 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <p class="breadcrumb"><a href="/">← All events</a></p>
+    <h1>{{.Event.Title}}</h1>
+    <p class="muted event-when">{{formatDateTime .Event.StartsAt}}</p>
+  </div>
+  <div>
+    {{if .Event.HasStarted .Now}}
+      <span class="pill pill-muted">Past event</span>
+    {{else if .Event.IsFull}}
+      <span class="pill pill-warn">Full — waitlist open</span>
+    {{else}}
+      <span class="pill pill-ok">Open</span>
+    {{end}}
+  </div>
+</div>
+
+<section class="card event-hero">
+  <div class="stat-row">
+    <div class="stat">
+      <span class="stat-value">{{.Event.SeatsLeft}}</span>
+      <span class="stat-label">seats left</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{.Event.ConfirmedCount}}</span>
+      <span class="stat-label">confirmed</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{.Event.Capacity}}</span>
+      <span class="stat-label">capacity</span>
+    </div>
+  </div>
+
+  {{if .Event.IsFull}}
+  <p class="notice notice-warn">This event is full. New sign-ups join the waitlist and are promoted automatically when a confirmed attendee cancels.</p>
+  {{end}}
+</section>
+{{end}}
