@@ -58,7 +58,7 @@ func (s *Store) Cancel(ctx context.Context, attendeeID string) (events.CancelRes
 		return events.CancelResult{}, fmt.Errorf("lock attendee: %w", err)
 	}
 	if current.Status == events.StatusCancelled {
-		return events.CancelResult{}, events.ErrAlreadyCancelled
+		return events.CancelResult{}, &events.AlreadyCancelledError{EventID: eventID}
 	}
 
 	wasConfirmed := current.Status == events.StatusConfirmed

@@ -97,6 +97,9 @@
           <span class="attendee-email">{{.Email}}</span>
         </div>
         <span class="attendee-meta">Joined {{formatDate .CreatedAt}}</span>
+        <form class="inline-form" method="post" action="/attendees/{{.ID}}/cancel">
+          <button class="btn btn-danger btn-sm" type="submit" aria-label="Cancel registration for {{.Name}}">Cancel</button>
+        </form>
       </li>
       {{end}}
     </ul>
@@ -120,6 +123,9 @@
           <span class="attendee-email">{{.Email}}</span>
         </div>
         <span class="attendee-meta">Joined {{formatDate .CreatedAt}}</span>
+        <form class="inline-form" method="post" action="/attendees/{{.ID}}/cancel">
+          <button class="btn btn-ghost btn-sm" type="submit" aria-label="Leave waitlist for {{.Name}}">Leave</button>
+        </form>
       </li>
       {{end}}
     </ol>

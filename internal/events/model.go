@@ -30,6 +30,20 @@ var (
 	ErrAlreadyCancelled  = errors.New("this registration is already cancelled")
 )
 
+// AlreadyCancelledError is returned by Service.Cancel when the registration
+// was already cancelled. It unwraps to ErrAlreadyCancelled and carries the
+// event id so callers can still navigate back to the event page.
+type AlreadyCancelledError struct {
+	EventID string
+}
+
+func (e *AlreadyCancelledError) Error() string {
+	return fmt.Sprintf("registration is already cancelled (event %s)", e.EventID)
+}
+
+// Unwrap lets errors.Is(err, ErrAlreadyCancelled) match.
+func (e *AlreadyCancelledError) Unwrap() error { return ErrAlreadyCancelled }
+
 // FieldError describes a single validation problem on one form field.
 type FieldError struct {
 	Field   string

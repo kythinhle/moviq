@@ -272,6 +272,7 @@ button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   font-variant-numeric: tabular-nums;
 }
 .list-hint { color: var(--muted); font-size: 0.82rem; }
+.inline-form { margin: 0; flex: none; }
 .pill-xs { padding: 1px 7px; font-size: 0.7rem; }
 
 @media (max-width: 720px) {

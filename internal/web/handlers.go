@@ -62,6 +62,18 @@ func flashFromQuery(r *http.Request) *flashMessage {
 			}
 		}
 		return &flashMessage{Kind: "success", Text: text, Detail: detail}
+	case "cancelled":
+		text := "Registration cancelled."
+		if name != "" {
+			text = fmt.Sprintf("%s's registration was cancelled.", name)
+		}
+		detail := ""
+		if promoted := shortenDisplay(q.Get("promoted"), events.MaxNameLen); promoted != "" {
+			detail = fmt.Sprintf("%s was promoted from the waitlist and is now confirmed.", promoted)
+		}
+		return &flashMessage{Kind: "success", Text: text, Detail: detail}
+	case "already_cancelled":
+		return &flashMessage{Kind: "error", Text: "That registration is already cancelled."}
 	default:
 		return nil
 	}
@@ -323,6 +335,37 @@ func collectFieldErrors(err error, dst map[string]string) {
 			dst[f.Field] = f.Message
 		}
 	}
+}
+
+// ----------------------------------------------------------------- cancel ---
+
+// handleCancel cancels a registration. Cancelling a confirmed attendee may
+// promote the first waitlisted attendee; the redirect carries both names so
+// the event page can announce the promotion.
+func (s *Server) handleCancel(w http.ResponseWriter, r *http.Request) {
+	attendeeID := r.PathValue("id")
+	res, err := s.svc.Cancel(r.Context(), attendeeID)
+	if err != nil {
+		var ace *events.AlreadyCancelledError
+		switch {
+		case errors.As(err, &ace):
+			// Send the user back to the event page they came from.
+			http.Redirect(w, r, "/events/"+ace.EventID+"?flash=already_cancelled", http.StatusSeeOther)
+		case errors.Is(err, events.ErrNotFound):
+			s.notFound(w, r, "That registration doesn't exist. It may have been cancelled already.")
+		default:
+			s.internalError(w, r, err)
+		}
+		return
+	}
+
+	q := url.Values{}
+	q.Set("flash", "cancelled")
+	q.Set("name", res.Cancelled.Name)
+	if res.Promoted != nil {
+		q.Set("promoted", res.Promoted.Name)
+	}
+	http.Redirect(w, r, "/events/"+res.EventID+"?"+q.Encode(), http.StatusSeeOther)
 }
 
 // ------------------------------------------------------------- not found ---
