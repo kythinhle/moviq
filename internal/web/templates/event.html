@@ -45,7 +45,7 @@
     {{else if .Event.IsFull}}
       <span class="pill pill-warn">Waitlist only</span>
     {{else}}
-      <span class="pill pill-ok">{{.Event.SeatsLeft}} seats left</span>
+      <span class="pill pill-ok">{{.Event.SeatsLeft}} seat{{if ne .Event.SeatsLeft 1}}s{{end}} left</span>
     {{end}}
   </header>
 

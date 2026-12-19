@@ -58,13 +58,50 @@ left room for interpretation.
 | POST   | `/attendees/{id}/cancel` | Cancel a registration (auto-promotes)         |
 | GET    | `/healthz`               | Liveness + database ping                      |
 
+## How the waitlist works
+
+- Sign-ups check free seats inside a transaction that locks the event row
+  (`SELECT ... FOR UPDATE`), so concurrent requests cannot overbook.
+- While confirmed attendees are fewer than the capacity, a sign-up is
+  **confirmed**; otherwise it is appended to the waitlist and its 1-based
+  position is returned immediately.
+- Cancelling a confirmed registration frees the seat and, in the same
+  transaction, promotes the waitlisted registration with the lowest sequence
+  number (FIFO). Cancelling a waitlisted registration just removes it from the
+  queue.
+- Every mutation is redirect-after-POST; the event page announces the result
+  (confirmed, waitlist position, promotion) in a flash banner.
+
+## Project structure
+
+```text
+cmd/server/           entry point: config, DB pool, migrations, HTTP server
+internal/events/      domain model, validation rules, service interface, errors
+internal/store/       PostgreSQL implementation, embedded SQL migrations, tests
+internal/web/         HTTP handlers, html/template views, embedded static CSS
+docker-compose.yml    PostgreSQL 16 for local development
+ASSUMPTIONS.md        decisions made where the brief left room
+```
+
 ## Tests
 
 ```sh
 go test ./...
 ```
 
-Integration tests run against `TEST_DATABASE_URL` (defaults to the
-docker-compose database, in a dedicated `moviq_test` schema that is migrated,
-used and dropped per run). If PostgreSQL is unreachable, integration tests are
-skipped with a notice.
+- `internal/events` — unit tests for validation, IDs, helpers and error types.
+- `internal/web` — HTTP handler tests against an in-memory fake service
+  (status codes, redirects, flash codes, rendered templates).
+- `internal/store` — integration tests against real PostgreSQL covering
+  capacity, FIFO waitlist positions, duplicate emails, automatic promotion,
+  re-sign-up after cancelling, and concurrency (24 simultaneous sign-ups on a
+  3-seat event; two simultaneous cancellations promoting both waitlisted
+  attendees exactly once).
+
+Integration tests connect to `TEST_DATABASE_URL` (defaults to the
+docker-compose database). Each test creates its own `moviq_test_<pid>_<n>`
+schema, applies the embedded migrations and drops the schema afterwards, so
+tests are isolated and never touch development data. If PostgreSQL is
+unreachable, the integration tests are skipped with a notice and the rest of
+the suite still passes.
+
