@@ -19,8 +19,42 @@ left room for interpretation.
 
 - Go 1.25+ (required by `pgx/v5`)
 - Docker (for PostgreSQL)
+- GNU Make (optional, for the one-command workflow below)
 
 ## Getting started
+
+### One command
+
+```sh
+make up
+```
+
+`make up` starts PostgreSQL with Docker Compose (waiting until it is
+healthy), builds the server binary into `bin/` and runs the app on
+<http://localhost:8080>. Press `Ctrl+C` to stop the app; PostgreSQL keeps
+running in the background (`make db-down` stops it).
+
+Overrides are passed as make variables, e.g. `make up ADDR=:9090`.
+
+### Make targets
+
+| Target     | What it does                                          |
+| ---------- | ----------------------------------------------------- |
+| `up`       | Start PostgreSQL, build the server and run the app    |
+| `run`      | Alias for `up`                                        |
+| `build`    | Compile the server binary into `bin/`                 |
+| `db-up`    | Start PostgreSQL and wait until it is healthy         |
+| `db-down`  | Stop the PostgreSQL container, keep its data          |
+| `db-reset` | Wipe the database volume and start fresh              |
+| `db-logs`  | Follow PostgreSQL logs                                |
+| `test`     | Run all tests, starting PostgreSQL first              |
+| `vet`      | Run `go vet ./...`                                    |
+| `fmt`      | Format Go sources                                     |
+| `tidy`     | Tidy `go.mod` and `go.sum`                            |
+| `clean`    | Remove `bin/` and the Go test cache                   |
+| `help`     | List all targets                                      |
+
+### Manual steps
 
 1. Start PostgreSQL:
 
@@ -80,6 +114,7 @@ internal/events/      domain model, validation rules, service interface, errors
 internal/store/       PostgreSQL implementation, embedded SQL migrations, tests
 internal/web/         HTTP handlers, html/template views, embedded static CSS
 docker-compose.yml    PostgreSQL 16 for local development
+Makefile              one-command build/run workflow and dev tasks
 ASSUMPTIONS.md        decisions made where the brief left room
 ```
 
