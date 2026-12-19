@@ -226,6 +226,48 @@ button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .stat-value { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; }
 .stat-label { color: var(--muted); font-size: 0.82rem; }
 
+/* ------------------------------------------------------- attendee lists --- */
+.lists-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.list-card { display: flex; flex-direction: column; gap: 14px; }
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.attendee-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.attendee-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.attendee-row:first-child { border-top: 0; padding-top: 2px; }
+.attendee-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.attendee-name { font-weight: 600; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.attendee-email { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.attendee-meta { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.waitlist-pos {
+  flex: none;
+  min-width: 34px;
+  text-align: center;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-ink);
+  font-weight: 700;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.list-hint { color: var(--muted); font-size: 0.82rem; }
+.pill-xs { padding: 1px 7px; font-size: 0.7rem; }
+
+@media (max-width: 720px) {
+  .lists-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 640px) {
   h1 { font-size: 1.55rem; }
   .field-row { grid-template-columns: 1fr; }

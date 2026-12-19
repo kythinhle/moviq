@@ -36,4 +36,55 @@
   <p class="notice notice-warn">This event is full. New sign-ups join the waitlist and are promoted automatically when a confirmed attendee cancels.</p>
   {{end}}
 </section>
+
+<div class="lists-grid">
+  <section class="card list-card" aria-labelledby="attendees-heading">
+    <header class="list-head">
+      <h2 id="attendees-heading">Attendees</h2>
+      <span class="pill pill-info">{{len .Event.Attendees}} confirmed</span>
+    </header>
+    {{if .Event.Attendees}}
+    <ul class="attendee-list">
+      {{range .Event.Attendees}}
+      <li class="attendee-row">
+        <div class="attendee-main">
+          <span class="attendee-name">
+            {{.Name}}
+            {{if .IsPromoted}}<span class="pill pill-ok pill-xs">Promoted from waitlist</span>{{end}}
+          </span>
+          <span class="attendee-email">{{.Email}}</span>
+        </div>
+        <span class="attendee-meta">Joined {{formatDate .CreatedAt}}</span>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="muted">No confirmed attendees yet.</p>
+    {{end}}
+  </section>
+
+  <section class="card list-card" aria-labelledby="waitlist-heading">
+    <header class="list-head">
+      <h2 id="waitlist-heading">Waitlist</h2>
+      <span class="pill {{if .Event.Waitlist}}pill-warn{{else}}pill-muted{{end}}">{{len .Event.Waitlist}} waiting</span>
+    </header>
+    {{if .Event.Waitlist}}
+    <ol class="attendee-list">
+      {{range .Event.Waitlist}}
+      <li class="attendee-row">
+        <span class="waitlist-pos" title="Waitlist position">#{{.Position}}</span>
+        <div class="attendee-main">
+          <span class="attendee-name">{{.Name}}</span>
+          <span class="attendee-email">{{.Email}}</span>
+        </div>
+        <span class="attendee-meta">Joined {{formatDate .CreatedAt}}</span>
+      </li>
+      {{end}}
+    </ol>
+    <p class="list-hint">First come, first served. When a confirmed attendee cancels, #1 is promoted automatically.</p>
+    {{else}}
+    <p class="muted">The waitlist is empty.</p>
+    {{end}}
+  </section>
+</div>
 {{end}}
