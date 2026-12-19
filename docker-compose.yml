@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: moviq-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: moviq
+      POSTGRES_PASSWORD: moviq
+      POSTGRES_DB: moviq
+    ports:
+      - "5432:5432"
+    volumes:
+      - moviq-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moviq -d moviq"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  moviq-pgdata:

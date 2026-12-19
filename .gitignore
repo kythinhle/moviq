@@ -1,0 +1,17 @@
+# --- Go ---
+/server
+/server.exe
+*.exe
+*.test
+*.out
+coverage.*
+
+# --- Local tooling ---
+.idea/
+.vscode/
+.env
+.env.local
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
