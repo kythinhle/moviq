@@ -17,5 +17,26 @@ services:
       timeout: 3s
       retries: 10
 
+  app:
+    build: .
+    image: moviq-app:local
+    container_name: moviq-app
+    restart: unless-stopped
+    environment:
+      ADDR: ":8080"
+      DATABASE_URL: postgres://moviq:moviq@db:5432/moviq?sslmode=disable
+      TZ: ${TZ:-UTC}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
 volumes:
   moviq-pgdata:

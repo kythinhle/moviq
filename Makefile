@@ -40,7 +40,7 @@ REMOVE_BIN = rm -rf $(BIN_DIR)
 endif
 
 .DEFAULT_GOAL := up
-.PHONY: up run build db-up db-down db-reset db-logs test vet fmt tidy clean help
+.PHONY: up run build db-up db-down db-reset db-logs docker-up docker-down docker-logs test vet fmt tidy clean help
 
 # ------------------------------------------------------------------ run ---
 
@@ -77,6 +77,18 @@ db-reset:
 db-logs:
 	$(DOCKER_COMPOSE) logs -f db
 
+# docker-up: build the app image and start the whole stack in Docker (no Go needed).
+docker-up:
+	$(DOCKER_COMPOSE) up -d --build
+
+# docker-down: stop the whole Docker stack.
+docker-down:
+	$(DOCKER_COMPOSE) down
+
+# docker-logs: follow logs from the whole Docker stack.
+docker-logs:
+	$(DOCKER_COMPOSE) logs -f
+
 # ------------------------------------------------------------ dev tools ---
 
 # test: run the full test suite (starts PostgreSQL first).
@@ -110,6 +122,9 @@ help:
 	@echo   db-down   stop the PostgreSQL container, keep its data
 	@echo   db-reset  wipe the database volume and start fresh
 	@echo   db-logs   follow PostgreSQL logs
+	@echo   docker-up build the app image and start app + PostgreSQL in Docker
+	@echo   docker-down stop the whole Docker stack
+	@echo   docker-logs follow logs from the Docker stack
 	@echo   test      run all tests, starting PostgreSQL first
 	@echo   vet       run go vet
 	@echo   fmt       format Go sources

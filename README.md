@@ -15,34 +15,49 @@ binary, server-rendered HTML, no JavaScript build. Full decision log:
 
 ## Setup and run
 
-Requires Go 1.25+, Docker (Compose v2+) and GNU Make.
+**Option A — Docker only (no Go or Make needed):**
+
+```sh
+docker compose up --build
+```
+
+This builds the Go server image (multi-stage `Dockerfile`), starts it with
+PostgreSQL, and serves the app at <http://localhost:8080>. `docker compose
+down` stops the stack; data persists in the `moviq-pgdata` volume. Host port
+override: `APP_PORT=9090 docker compose up --build`.
+
+**Option B — local Go development with Make** (Go 1.25+, Docker Compose v2+,
+GNU Make):
 
 ```sh
 make up
 ```
 
-This starts PostgreSQL (waiting until healthy), builds `bin/server` and runs
-the app at <http://localhost:8080>. `Ctrl+C` stops the app; PostgreSQL keeps
+Starts PostgreSQL in Docker, builds `bin/server` with your local Go and runs
+it on <http://localhost:8080>. `Ctrl+C` stops the app; PostgreSQL keeps
 running in the background (`make db-down` stops it). Override defaults with
 make variables, e.g. `make up ADDR=:9090`.
 
 | Target(s) | Purpose |
 | --- | --- |
-| `up` / `run` | Start PostgreSQL, build the server, run the app |
+| `up` / `run` | Start PostgreSQL, build the server locally, run the app |
 | `build` | Compile the server into `bin/` |
 | `db-up` / `db-down` / `db-reset` / `db-logs` | PostgreSQL lifecycle (`reset` wipes data) |
+| `docker-up` / `docker-down` / `docker-logs` | Whole stack (app + PostgreSQL) in Docker |
 | `test` | Run all tests (starts PostgreSQL first) |
 | `vet` / `fmt` / `tidy` / `clean` / `help` | Dev chores |
 
-Without Make:
+Without Make (local Go workflow):
 
 ```sh
-docker compose up -d      # PostgreSQL on localhost:5432 (moviq / moviq / moviq)
+docker compose up -d db   # PostgreSQL on localhost:5432 (moviq / moviq / moviq)
 go run ./cmd/server       # applies migrations, serves http://localhost:8080
 ```
 
 Configuration: `ADDR` (default `:8080`) and `DATABASE_URL` (default
-`postgres://moviq:moviq@localhost:5432/moviq?sslmode=disable`).
+`postgres://moviq:moviq@localhost:5432/moviq?sslmode=disable`). In Docker,
+`APP_PORT` sets the published host port (default `8080`) and `TZ` sets the
+container timezone (default `UTC`).
 
 ## Routes
 
@@ -136,8 +151,9 @@ cmd/server/           entry point: config, DB pool, migrations, HTTP server
 internal/events/      domain model, validation, service interface, errors
 internal/store/       PostgreSQL implementation, SQL migrations, integration tests
 internal/web/         HTTP handlers, templates, embedded CSS, handler tests
-docker-compose.yml    PostgreSQL 16 for local development
-Makefile              one-command build/run and dev tasks
+Dockerfile            multi-stage build for the app container
+docker-compose.yml    app + PostgreSQL 16 stack
+Makefile              local-dev commands and shortcuts
 ASSUMPTIONS.md        full list of assumptions and rationale
 ```
 

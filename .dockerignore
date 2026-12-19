@@ -1,0 +1,16 @@
+.git
+.gitignore
+.gitattributes
+bin/
+server
+server.exe
+*.exe
+*.log
+.env
+.env.local
+.idea/
+.vscode/
+README.md
+ASSUMPTIONS.md
+Makefile
+docker-compose.yml
