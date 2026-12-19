@@ -17,7 +17,7 @@ left room for interpretation.
 
 ## Requirements
 
-- Go 1.23+
+- Go 1.25+ (required by `pgx/v5`)
 - Docker (for PostgreSQL)
 
 ## Getting started
