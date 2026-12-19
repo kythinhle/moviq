@@ -80,6 +80,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /events/new", s.handleNewEventForm)
 	mux.HandleFunc("POST /events", s.handleCreateEvent)
 	mux.HandleFunc("GET /events/{id}", s.handleEventPage)
+	mux.HandleFunc("POST /events/{id}/signups", s.handleSignup)
 
 	return s.recoverer(mux)
 }

@@ -37,6 +37,48 @@
   {{end}}
 </section>
 
+<section class="card signup-card" aria-labelledby="signup-heading">
+  <header class="list-head">
+    <h2 id="signup-heading">Sign up</h2>
+    {{if .Event.HasStarted .Now}}
+      <span class="pill pill-muted">Sign-ups closed</span>
+    {{else if .Event.IsFull}}
+      <span class="pill pill-warn">Waitlist only</span>
+    {{else}}
+      <span class="pill pill-ok">{{.Event.SeatsLeft}} seats left</span>
+    {{end}}
+  </header>
+
+  {{if .Event.HasStarted .Now}}
+    <p class="muted">This event has already started, so sign-ups are closed.</p>
+  {{else}}
+    {{if .SignupError}}<p class="notice notice-warn" role="alert">{{.SignupError}}</p>{{end}}
+    {{if .Event.IsFull}}
+      <p class="notice notice-warn">All {{.Event.Capacity}} seats are taken. Sign up to join the waitlist and you'll see your position right away.</p>
+    {{end}}
+    <form class="signup-form" method="post" action="/events/{{.Event.ID}}/signups" novalidate>
+      <div class="field">
+        <label for="signup-name">Name</label>
+        <input id="signup-name" name="name" type="text" maxlength="100" required autocomplete="name"
+               value="{{.SignupForm.Name}}" placeholder="e.g. Ada Lovelace"
+               {{if index .SignupErrors "name"}}aria-invalid="true" aria-describedby="signup-name-error"{{end}}>
+        {{with index .SignupErrors "name"}}<p class="field-error" id="signup-name-error">{{.}}</p>{{end}}
+      </div>
+      <div class="field">
+        <label for="signup-email">Email</label>
+        <input id="signup-email" name="email" type="email" maxlength="254" required autocomplete="email"
+               value="{{.SignupForm.Email}}" placeholder="you@example.com"
+               {{if index .SignupErrors "email"}}aria-invalid="true" aria-describedby="signup-email-error"{{end}}>
+        {{with index .SignupErrors "email"}}<p class="field-error" id="signup-email-error">{{.}}</p>{{end}}
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{{if .Event.IsFull}}Join the waitlist{{else}}Sign up{{end}}</button>
+        <span class="field-hint">{{if .Event.IsFull}}First come, first served — you'll be promoted automatically when a seat frees up.{{else}}One seat per email address. You can cancel at any time.{{end}}</span>
+      </div>
+    </form>
+  {{end}}
+</section>
+
 <div class="lists-grid">
   <section class="card list-card" aria-labelledby="attendees-heading">
     <header class="list-head">

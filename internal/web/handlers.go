@@ -2,7 +2,9 @@ package web
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -29,16 +31,50 @@ type flashMessage struct {
 
 // flashFromQuery maps the typed flash code in the query string to a message.
 // Only known codes produce output; unknown or missing codes yield nil.
+// The optional "name" and "pos" parameters are display-only values written
+// by our own redirects; html/template escapes them like any other data.
 func flashFromQuery(r *http.Request) *flashMessage {
-	switch r.URL.Query().Get("flash") {
+	q := r.URL.Query()
+	name := shortenDisplay(q.Get("name"), events.MaxNameLen)
+
+	switch q.Get("flash") {
 	case "event_created":
 		return &flashMessage{
 			Kind: "success",
 			Text: "Event created. Share this page so people can sign up.",
 		}
+	case "confirmed":
+		text := "You're in — your seat is confirmed."
+		if name != "" {
+			text = fmt.Sprintf("You're in, %s — your seat is confirmed.", name)
+		}
+		return &flashMessage{Kind: "success", Text: text}
+	case "waitlisted":
+		text := "The event is full, so you're on the waitlist."
+		if name != "" {
+			text = fmt.Sprintf("The event is full, so you're on the waitlist, %s.", name)
+		}
+		detail := "You'll be promoted automatically when a confirmed attendee cancels."
+		if pos, err := strconv.Atoi(q.Get("pos")); err == nil && pos > 0 {
+			text = fmt.Sprintf("The event is full — you're #%d on the waitlist.", pos)
+			if name != "" {
+				text = fmt.Sprintf("The event is full — you're #%d on the waitlist, %s.", pos, name)
+			}
+		}
+		return &flashMessage{Kind: "success", Text: text, Detail: detail}
 	default:
 		return nil
 	}
+}
+
+// shortenDisplay trims a query parameter used only for on-screen display and
+// caps its length so arbitrarily long URLs cannot bloat the page.
+func shortenDisplay(v string, maxRunes int) string {
+	r := []rune(strings.TrimSpace(v))
+	if len(r) > maxRunes {
+		return string(r[:maxRunes])
+	}
+	return string(r)
 }
 
 // ---------------------------------------------------------------- index ---
@@ -175,13 +211,27 @@ func parseDateTimeLocal(value string) (time.Time, error) {
 
 // --------------------------------------------------------- event details ---
 
+type signupForm struct {
+	Name  string
+	Email string
+}
+
 type eventPage struct {
 	basePage
-	Event events.EventDetails
+	Event        events.EventDetails
+	SignupForm   signupForm
+	SignupErrors map[string]string
+	SignupError  string
 }
 
 func (s *Server) handleEventPage(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	s.renderEventPage(w, r, http.StatusOK, r.PathValue("id"), s.now(), signupForm{}, nil, "")
+}
+
+// renderEventPage loads the event and renders the event page. It is shared
+// by the GET handler and by sign-up failures, which must re-render with the
+// submitted values and a 422 status.
+func (s *Server) renderEventPage(w http.ResponseWriter, r *http.Request, status int, id string, now time.Time, form signupForm, fieldErrors map[string]string, generalError string) {
 	details, err := s.svc.GetEvent(r.Context(), id)
 	if errors.Is(err, events.ErrNotFound) {
 		s.notFound(w, r, "That event doesn't exist. It may have been mistyped or removed.")
@@ -191,11 +241,88 @@ func (s *Server) handleEventPage(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	if fieldErrors == nil {
+		fieldErrors = map[string]string{}
+	}
 
-	s.render(w, r, http.StatusOK, "event.html", eventPage{
-		basePage: basePage{Title: details.Title, Now: s.now(), Flash: flashFromQuery(r)},
-		Event:    details,
+	s.render(w, r, status, "event.html", eventPage{
+		basePage:     basePage{Title: details.Title, Now: now, Flash: flashFromQuery(r)},
+		Event:        details,
+		SignupForm:   form,
+		SignupErrors: fieldErrors,
+		SignupError:  generalError,
 	})
+}
+
+// --------------------------------------------------------------- sign-up ---
+
+func (s *Server) handleSignup(w http.ResponseWriter, r *http.Request) {
+	eventID := r.PathValue("id")
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+
+	now := s.now()
+	form := signupForm{
+		Name:  r.PostFormValue("name"),
+		Email: r.PostFormValue("email"),
+	}
+	input := events.SignupInput{Name: form.Name, Email: form.Email}
+	input.Normalize()
+
+	fieldErrors := map[string]string{}
+	collectFieldErrors(input.Validate(), fieldErrors)
+
+	if len(fieldErrors) == 0 {
+		res, err := s.svc.Signup(r.Context(), eventID, input)
+		var verr *events.ValidationError
+		switch {
+		case err == nil:
+			q := url.Values{}
+			if res.Confirmed() {
+				q.Set("flash", "confirmed")
+			} else {
+				q.Set("flash", "waitlisted")
+				q.Set("pos", strconv.Itoa(res.WaitlistPosition))
+			}
+			q.Set("name", res.Attendee.Name)
+			http.Redirect(w, r, "/events/"+eventID+"?"+q.Encode(), http.StatusSeeOther)
+			return
+		case errors.Is(err, events.ErrNotFound):
+			s.notFound(w, r, "That event doesn't exist. It may have been mistyped or removed.")
+			return
+		case errors.Is(err, events.ErrEventStarted):
+			s.renderEventPage(w, r, http.StatusUnprocessableEntity, eventID, now, form, fieldErrors,
+				"This event has already started, so sign-ups are closed.")
+			return
+		case errors.Is(err, events.ErrAlreadyRegistered):
+			s.renderEventPage(w, r, http.StatusUnprocessableEntity, eventID, now, form, fieldErrors,
+				"That email is already registered for this event. Cancel the existing registration below if you need to change it.")
+			return
+		case errors.As(err, &verr):
+			collectFieldErrors(err, fieldErrors)
+		default:
+			s.internalError(w, r, err)
+			return
+		}
+	}
+
+	s.renderEventPage(w, r, http.StatusUnprocessableEntity, eventID, now, form, fieldErrors, "")
+}
+
+// collectFieldErrors copies *events.ValidationError messages into dst,
+// keeping the first message per field. Non-validation errors are ignored.
+func collectFieldErrors(err error, dst map[string]string) {
+	var verr *events.ValidationError
+	if !errors.As(err, &verr) {
+		return
+	}
+	for _, f := range verr.Fields {
+		if _, exists := dst[f.Field]; !exists {
+			dst[f.Field] = f.Message
+		}
+	}
 }
 
 // ------------------------------------------------------------- not found ---
